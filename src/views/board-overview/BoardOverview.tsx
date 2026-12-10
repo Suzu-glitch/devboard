@@ -1,0 +1,100 @@
+import { useReducer, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { boardsOverviewReducer } from "../../hooks/boardsOverviewReducer";
+import BoardCard from "./components/board-card/BoardCard";
+
+function BoardOverview() {
+  const [boards, dispatch] = useReducer(boardsOverviewReducer, []);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [boardName, setBoardName] = useState("");
+
+  function handleDialogOpenChange(isOpen: boolean) {
+    setIsDialogOpen(isOpen);
+    if (!isOpen) {
+      setBoardName("");
+    }
+  }
+
+  function handleCreateBoard(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedName = boardName.trim();
+    if (!trimmedName) {
+      return;
+    }
+    dispatch({
+      type: "ADD_BOARD",
+      payload: { id: crypto.randomUUID(), title: trimmedName },
+    });
+    handleDialogOpenChange(false);
+  }
+
+  function handleDeleteBoard(id: string) {
+    dispatch({ type: "DELETE_BOARD", payload: { id } });
+  }
+
+  return (
+    <div className="p-6">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Meine Boards</h1>
+        <Button type="button" onClick={() => setIsDialogOpen(true)}>
+          Neues Board
+        </Button>
+      </div>
+
+      {boards.length === 0 ? (
+        <p className="py-12 text-center text-muted-foreground">
+          Noch keine Boards vorhanden.
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {boards.map((board) => (
+            <BoardCard
+              key={board.id}
+              board={board}
+              onDelete={handleDeleteBoard}
+            />
+          ))}
+        </div>
+      )}
+
+      <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Neues Board erstellen</DialogTitle>
+            <DialogDescription>Gib dem Board einen Namen.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateBoard} className="space-y-4">
+            <Input
+              placeholder="Board-Name"
+              value={boardName}
+              onChange={(event) => setBoardName(event.target.value)}
+              autoFocus
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleDialogOpenChange(false)}
+              >
+                Abbrechen
+              </Button>
+              <Button type="submit" disabled={!boardName.trim()}>
+                Erstellen
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+export default BoardOverview;
