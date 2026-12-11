@@ -12,7 +12,8 @@ export type BoardDetailAction =
       payload: { id: string; status: TaskStatus; data: TaskFormData };
     }
   | { type: "DELETE_TASK"; payload: { id: string } }
-  | { type: "UPDATE_TASK"; payload: { id: string; data: TaskFormData } };
+  | { type: "UPDATE_TASK"; payload: { id: string; data: TaskFormData } }
+  | { type: "MOVE_TASK"; payload: { id: string; status: TaskStatus } };
 
 export function boardDetailReducer(
   board: Board,
@@ -43,6 +44,21 @@ export function boardDetailReducer(
             : task,
         ),
       };
+    case "MOVE_TASK": {
+      const movedTask = board.tasks.find(
+        (task) => task.id === action.payload.id,
+      );
+      if (!movedTask || movedTask.status === action.payload.status) {
+        return board;
+      }
+      return {
+        ...board,
+        tasks: [
+          ...board.tasks.filter((task) => task.id !== action.payload.id),
+          { ...movedTask, status: action.payload.status },
+        ],
+      };
+    }
     default:
       return board;
   }

@@ -1,12 +1,18 @@
-import { useReducer, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useReducer, useState, type FormEvent } from "react";
+import { ArrowLeft, Check, Pencil, X } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SAMPLE_BOARDS } from "../../data/sample-boards";
+import { loadBoards, saveBoards } from "../../data/boardStorage";
 import { boardDetailReducer } from "../../hooks/boardDetailReducer";
 import BoardColumn from "./components/board-column/BoardColumn";
 import TaskDialog from "./components/task-dialog/TaskDialog";
-import type { Task, TaskFormData, TaskStatus } from "../../types/board.type";
+import type {
+  Board,
+  Task,
+  TaskFormData,
+  TaskStatus,
+} from "../../types/board.type";
 
 type ColumnConfig = {
   title: string;
@@ -19,12 +25,25 @@ const COLUMNS: ColumnConfig[] = [
   { title: "Done", status: "done" },
 ];
 
-function BoardDetail() {
-  const [board, dispatch] = useReducer(boardDetailReducer, SAMPLE_BOARDS[0]);
+type BoardDetailContentProps = {
+  initialBoard: Board;
+};
+
+function BoardDetailContent({ initialBoard }: BoardDetailContentProps) {
+  const [board, dispatch] = useReducer(boardDetailReducer, initialBoard);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+
+  useEffect(() => {
+    const storedBoards = loadBoards();
+    saveBoards(
+      storedBoards.map((storedBoard) =>
+        storedBoard.id === board.id ? board : storedBoard,
+      ),
+    );
+  }, [board]);
 
   function handleStartEditingTitle() {
     setTitleDraft(board.title);
@@ -52,6 +71,10 @@ function BoardDetail() {
     dispatch({ type: "DELETE_TASK", payload: { id } });
   }
 
+  function handleMoveTask(id: string, status: TaskStatus) {
+    dispatch({ type: "MOVE_TASK", payload: { id, status } });
+  }
+
   function handleOpenEditDialog(task: Task) {
     setEditingTask(task);
     setIsEditDialogOpen(true);
@@ -70,9 +93,10 @@ function BoardDetail() {
       <div className="mb-6 flex items-center gap-4">
         <Link
           to="/boards"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
+          aria-label="Zurück zur Übersicht"
+          className={buttonVariants({ variant: "ghost", size: "icon" })}
         >
-          Zurück
+          <ArrowLeft className="h-5 w-5" />
         </Link>
         {isEditingTitle ? (
           <form onSubmit={handleSaveTitle} className="flex items-center gap-2">
@@ -82,29 +106,38 @@ function BoardDetail() {
               className="w-64 text-lg font-bold"
               autoFocus
             />
-            <Button type="submit" disabled={!titleDraft.trim()}>
-              Speichern
+            <Button
+              type="submit"
+              variant="ghost"
+              size="icon"
+              aria-label="Speichern"
+              disabled={!titleDraft.trim()}
+            >
+              <Check className="h-4 w-4" />
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
+              size="icon"
+              aria-label="Abbrechen"
               onClick={() => setIsEditingTitle(false)}
             >
-              Abbrechen
+              <X className="h-4 w-4" />
             </Button>
           </form>
         ) : (
-          <>
+          <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold">{board.title}</h1>
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="icon"
+              aria-label="Titel bearbeiten"
               onClick={handleStartEditingTitle}
             >
-              Bearbeiten
+              <Pencil className="h-4 w-4" />
             </Button>
-          </>
+          </div>
         )}
       </div>
 
@@ -113,10 +146,12 @@ function BoardDetail() {
           <BoardColumn
             key={column.status}
             title={column.title}
+            status={column.status}
             tasks={board.tasks.filter((task) => task.status === column.status)}
             onAddTask={(data) => handleAddTask(column.status, data)}
             onDeleteTask={handleDeleteTask}
             onEditTask={handleOpenEditDialog}
+            onMoveTask={handleMoveTask}
           />
         ))}
       </div>
@@ -129,6 +164,24 @@ function BoardDetail() {
       />
     </div>
   );
+}
+
+function BoardDetail() {
+  const { id } = useParams();
+  const board = loadBoards().find((storedBoard) => storedBoard.id === id);
+
+  if (!board) {
+    return (
+      <div className="p-6 text-center">
+        <p className="mb-4 text-muted-foreground">Board nicht gefunden.</p>
+        <Link to="/boards" className={buttonVariants({ variant: "outline" })}>
+          Zurück zur Übersicht
+        </Link>
+      </div>
+    );
+  }
+
+  return <BoardDetailContent key={board.id} initialBoard={board} />;
 }
 
 export default BoardDetail;

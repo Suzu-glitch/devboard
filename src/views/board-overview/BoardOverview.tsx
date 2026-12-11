@@ -1,4 +1,5 @@
-import { useReducer, useState, type FormEvent } from "react";
+import { useEffect, useReducer, useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,13 +9,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { loadBoards, saveBoards } from "../../data/boardStorage";
 import { boardsOverviewReducer } from "../../hooks/boardsOverviewReducer";
 import BoardCard from "./components/board-card/BoardCard";
 
 function BoardOverview() {
-  const [boards, dispatch] = useReducer(boardsOverviewReducer, []);
+  const [boards, dispatch] = useReducer(
+    boardsOverviewReducer,
+    undefined,
+    loadBoards,
+  );
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [boardName, setBoardName] = useState("");
+
+  useEffect(() => {
+    saveBoards(boards);
+  }, [boards]);
 
   function handleDialogOpenChange(isOpen: boolean) {
     setIsDialogOpen(isOpen);
@@ -45,6 +55,7 @@ function BoardOverview() {
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Meine Boards</h1>
         <Button type="button" onClick={() => setIsDialogOpen(true)}>
+          <Plus className="h-4 w-4" />
           Neues Board
         </Button>
       </div>
