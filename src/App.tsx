@@ -1,4 +1,8 @@
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import {
+  Navigate,
+  createBrowserRouter,
+  RouterProvider,
+} from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import UserNameProvider from "./context/UserNameProvider";
 import Profile from "./views/profile/Profile";
@@ -10,6 +14,7 @@ const router = createBrowserRouter([
     path: "/",
     element: <Layout />,
     children: [
+      { index: true, element: <Navigate to="/boards" replace /> },
       { path: "profile", element: <Profile /> },
       { path: "boards", element: <BoardOverview /> },
       { path: "boards/:id", element: <BoardDetail /> },

@@ -9,22 +9,39 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { loadBoards, saveBoards } from "../../data/boardStorage";
+import { fetchBoards } from "../../data/boardApi";
+import { saveBoards } from "../../data/boardStorage";
 import { boardsOverviewReducer } from "../../hooks/boardsOverviewReducer";
 import BoardCard from "./components/board-card/BoardCard";
 
 function BoardOverview() {
-  const [boards, dispatch] = useReducer(
-    boardsOverviewReducer,
-    undefined,
-    loadBoards,
-  );
+  const [boards, dispatch] = useReducer(boardsOverviewReducer, []);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [boardName, setBoardName] = useState("");
 
   useEffect(() => {
+    async function loadBoardsFromSupabase() {
+      const loadedBoards = await fetchBoards();
+
+      if (!loadedBoards) {
+        return;
+      }
+
+      dispatch({ type: "SET_BOARDS", payload: { boards: loadedBoards } });
+      setIsLoaded(true);
+    }
+
+    loadBoardsFromSupabase();
+  }, []);
+
+  useEffect(() => {
+    if (!isLoaded) {
+      return;
+    }
+
     saveBoards(boards);
-  }, [boards]);
+  }, [boards, isLoaded]);
 
   function handleDialogOpenChange(isOpen: boolean) {
     setIsDialogOpen(isOpen);

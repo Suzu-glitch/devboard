@@ -12,11 +12,11 @@ type TaskCardProps = {
 
 function TaskCard({ task, onDelete, onEdit }: TaskCardProps) {
   function handleDragStart(event: DragEvent<HTMLDivElement>) {
+    event.dataTransfer.setData("text/plain", task.id);
     event.dataTransfer.setData("source-status", task.status);
     event.dataTransfer.setData("task-id", task.id);
     event.dataTransfer.effectAllowed = "move";
   }
-
   return (
     <Card
       draggable
