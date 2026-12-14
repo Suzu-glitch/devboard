@@ -25,3 +25,11 @@ export async function fetchBoards(): Promise<Board[] | null> {
     })),
   }));
 }
+
+export async function deleteBoard(id: string): Promise<void> {
+  const { error } = await supabase.from("boards").delete().eq("id", id);
+
+  if (error) {
+    throw error;
+  }
+}

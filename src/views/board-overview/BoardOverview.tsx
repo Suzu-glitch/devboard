@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { fetchBoards } from "../../data/boardApi";
+import { deleteBoard, fetchBoards } from "../../data/boardApi";
 import { saveBoards } from "../../data/boardStorage";
 import { boardsOverviewReducer } from "../../hooks/boardsOverviewReducer";
 import BoardCard from "./components/board-card/BoardCard";
@@ -63,8 +63,13 @@ function BoardOverview() {
     handleDialogOpenChange(false);
   }
 
-  function handleDeleteBoard(id: string) {
-    dispatch({ type: "DELETE_BOARD", payload: { id } });
+  async function handleDeleteBoard(id: string) {
+    try {
+      await deleteBoard(id);
+      dispatch({ type: "DELETE_BOARD", payload: { id } });
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   return (
