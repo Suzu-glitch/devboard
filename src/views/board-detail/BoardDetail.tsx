@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Pencil, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { fetchBoard, insertTask, updateBoard } from "../../data/boardApi";
 import { loadBoards, saveBoards } from "../../data/boardStorage";
 import { boardDetailReducer } from "../../hooks/boardDetailReducer";
 import BoardColumn from "./components/board-column/BoardColumn";
@@ -50,21 +51,39 @@ function BoardDetailContent({ initialBoard }: BoardDetailContentProps) {
     setIsEditingTitle(true);
   }
 
-  function handleSaveTitle(event: FormEvent<HTMLFormElement>) {
+  async function handleSaveTitle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedTitle = titleDraft.trim();
     if (!trimmedTitle) {
       return;
     }
-    dispatch({ type: "UPDATE_BOARD_NAME", payload: { title: trimmedTitle } });
-    setIsEditingTitle(false);
+
+    try {
+      await updateBoard(board.id, { title: trimmedTitle });
+      dispatch({ type: "UPDATE_BOARD_NAME", payload: { title: trimmedTitle } });
+      setIsEditingTitle(false);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
-  function handleAddTask(status: TaskStatus, data: TaskFormData) {
-    dispatch({
-      type: "ADD_TASK",
-      payload: { id: crypto.randomUUID(), status, data },
-    });
+  async function handleAddTask(status: TaskStatus, data: TaskFormData) {
+    try {
+      const insertedTask = await insertTask({
+        boardId: board.id,
+        title: data.title,
+        description: data.description,
+        assignedTo: data.assignedTo || null,
+        deadline: data.deadline || null,
+        status,
+      });
+      dispatch({
+        type: "ADD_TASK",
+        payload: { id: insertedTask.id, status, data },
+      });
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   function handleDeleteTask(id: string) {
@@ -168,7 +187,37 @@ function BoardDetailContent({ initialBoard }: BoardDetailContentProps) {
 
 function BoardDetail() {
   const { id } = useParams();
-  const board = loadBoards().find((storedBoard) => storedBoard.id === id);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadBoardFromSupabase() {
+      const loadedBoard = id ? await fetchBoard(id) : null;
+
+      if (isCancelled) {
+        return;
+      }
+
+      setBoard(loadedBoard);
+      setIsLoading(false);
+    }
+
+    loadBoardFromSupabase();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [id]);
+
+  if (isLoading) {
+    return (
+      <p className="p-6 text-center text-muted-foreground">
+        Board wird geladen ...
+      </p>
+    );
+  }
 
   if (!board) {
     return (
