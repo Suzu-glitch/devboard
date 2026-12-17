@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { deleteBoard, fetchBoards } from "../../data/boardApi";
+import { deleteBoard, fetchBoards, insertBoard } from "../../data/boardApi";
 import { saveBoards } from "../../data/boardStorage";
 import { boardsOverviewReducer } from "../../hooks/boardsOverviewReducer";
 import BoardCard from "./components/board-card/BoardCard";
@@ -50,17 +50,23 @@ function BoardOverview() {
     }
   }
 
-  function handleCreateBoard(event: FormEvent<HTMLFormElement>) {
+  async function handleCreateBoard(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedName = boardName.trim();
     if (!trimmedName) {
       return;
     }
-    dispatch({
-      type: "ADD_BOARD",
-      payload: { id: crypto.randomUUID(), title: trimmedName },
-    });
-    handleDialogOpenChange(false);
+
+    try {
+      const insertedBoard = await insertBoard({ title: trimmedName });
+      dispatch({
+        type: "ADD_BOARD",
+        payload: { id: insertedBoard.id, title: insertedBoard.title },
+      });
+      handleDialogOpenChange(false);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   async function handleDeleteBoard(id: string) {

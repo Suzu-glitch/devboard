@@ -3,7 +3,13 @@ import { ArrowLeft, Check, Pencil, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { fetchBoard, insertTask, updateBoard } from "../../data/boardApi";
+import {
+  deleteTask,
+  fetchBoard,
+  insertTask,
+  updateBoard,
+  updateTask,
+} from "../../data/boardApi";
 import { loadBoards, saveBoards } from "../../data/boardStorage";
 import { boardDetailReducer } from "../../hooks/boardDetailReducer";
 import BoardColumn from "./components/board-column/BoardColumn";
@@ -86,12 +92,27 @@ function BoardDetailContent({ initialBoard }: BoardDetailContentProps) {
     }
   }
 
-  function handleDeleteTask(id: string) {
-    dispatch({ type: "DELETE_TASK", payload: { id } });
+  async function handleDeleteTask(id: string) {
+    try {
+      await deleteTask(id);
+      dispatch({ type: "DELETE_TASK", payload: { id } });
+    } catch (error) {
+      console.error(error);
+    }
   }
 
-  function handleMoveTask(id: string, status: TaskStatus) {
-    dispatch({ type: "MOVE_TASK", payload: { id, status } });
+  async function handleMoveTask(id: string, status: TaskStatus) {
+    const movedTask = board.tasks.find((task) => task.id === id);
+    if (!movedTask || movedTask.status === status) {
+      return;
+    }
+
+    try {
+      await updateTask(id, { status });
+      dispatch({ type: "MOVE_TASK", payload: { id, status } });
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   function handleOpenEditDialog(task: Task) {
@@ -99,12 +120,25 @@ function BoardDetailContent({ initialBoard }: BoardDetailContentProps) {
     setIsEditDialogOpen(true);
   }
 
-  function handleUpdateTask(data: TaskFormData) {
+  async function handleUpdateTask(data: TaskFormData) {
     if (!editingTask) {
       return;
     }
-    dispatch({ type: "UPDATE_TASK", payload: { id: editingTask.id, data } });
-    setIsEditDialogOpen(false);
+
+    const taskId = editingTask.id;
+
+    try {
+      await updateTask(taskId, {
+        title: data.title,
+        description: data.description,
+        assignedTo: data.assignedTo || null,
+        deadline: data.deadline || null,
+      });
+      dispatch({ type: "UPDATE_TASK", payload: { id: taskId, data } });
+      setIsEditDialogOpen(false);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   return (

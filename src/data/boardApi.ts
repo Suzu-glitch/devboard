@@ -58,6 +58,22 @@ export async function fetchBoard(id: string): Promise<Board | null> {
   return data ? mapBoard(data) : null;
 }
 
+export async function insertBoard(
+  board: TablesInsert<"boards">,
+): Promise<Board> {
+  const { data, error } = await supabase
+    .from("boards")
+    .insert(board)
+    .select()
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapBoard({ ...data, tasks: [] });
+}
+
 export async function deleteBoard(id: string): Promise<void> {
   const { error } = await supabase.from("boards").delete().eq("id", id);
 
@@ -94,4 +110,28 @@ export async function insertTask(task: TablesInsert<"tasks">): Promise<Task> {
   }
 
   return mapTask(data);
+}
+
+export async function updateTask(
+  id: string,
+  values: TablesUpdate<"tasks">,
+): Promise<void> {
+  const { error } = await supabase
+    .from("tasks")
+    .update(values)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function deleteTask(id: string): Promise<void> {
+  const { error } = await supabase.from("tasks").delete().eq("id", id);
+
+  if (error) {
+    throw error;
+  }
 }
